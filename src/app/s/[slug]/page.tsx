@@ -123,8 +123,9 @@ export default function ShopCustomerPage() {
       .from('orders')
       .insert({
         tenant_id: tenant.id,
-        status: 'placed',
+        status: 'ACCEPTED',
         customer_name: input.customerName,
+        customer_phone: '',
         kitchen_note: input.kitchenNote,
         order_type: input.diningMode,
         order_code: orderCode,
@@ -134,12 +135,13 @@ export default function ShopCustomerPage() {
         packaging_fee: input.packagingFee,
         gst: input.gst,
         total_amount: input.totalAmount,
+        total_inr: input.totalAmount,
       })
       .select()
       .single();
 
     if (error || !data) {
-      setToast('Could not save order. Verify orders table columns and grants.');
+      setToast(error?.message || 'Could not save order. Verify orders table columns and grants.');
       return null;
     }
     return data as PortalOrder;
