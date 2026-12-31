@@ -45,7 +45,7 @@ export default function ShopCustomerPage() {
         setTenant(shop as PortalTenant);
 
         const [{ data: items }, { data: recentOrders }] = await Promise.all([
-          supabase.from('menu_items').select('*').eq('tenant_id', shop.id).order('name'),
+          supabase.from('menu_items').select('*').eq('tenant_id', shop.id).order('title'),
           supabase
             .from('orders')
             .select('*')
@@ -55,7 +55,20 @@ export default function ShopCustomerPage() {
         ]);
 
         if (cancelled) return;
-        setMenu((items || []) as PortalMenuItem[]);
+
+        const mappedMenu: PortalMenuItem[] = (items || []).map((row: Record<string, unknown>) => ({
+          id: String(row.id),
+          tenant_id: String(row.tenant_id),
+          name: String(row.title || 'Item'),
+          price: Number(row.price_inr || 0),
+          category: String(row.category || 'Menu'),
+          description: '',
+          emoji: '☕',
+          is_available: true,
+          is_popular: Boolean(row.is_special),
+        }));
+
+        setMenu(mappedMenu);
         setOrders((recentOrders || []) as PortalOrder[]);
       } finally {
         if (!cancelled) setLoading(false);
