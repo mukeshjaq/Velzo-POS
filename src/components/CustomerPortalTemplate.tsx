@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 export interface PortalTenant {
   id: string;
@@ -19,6 +19,7 @@ export interface PortalMenuItem {
   emoji?: string | null;
   pack_type?: 'beverage' | 'snack' | null;
   is_available?: boolean | null;
+  is_popular?: boolean | null;
 }
 
 export interface PortalOrderItem {
@@ -64,7 +65,6 @@ interface CustomerPortalTemplateProps {
   onSelectActiveOrder: (orderId: string) => void;
   onPlaceOrder: (input: PlaceOrderInput) => Promise<PortalOrder | null>;
   toastMessage?: string | null;
-  onNotify?: (message: string) => void;
 }
 
 export default function CustomerPortalTemplate({
@@ -75,8 +75,9 @@ export default function CustomerPortalTemplate({
   onSelectActiveOrder,
   onPlaceOrder,
   toastMessage,
-  onNotify,
 }: CustomerPortalTemplateProps) {
+  const storageKey = `velzo_my_order_${tenant.slug}`;
+
   const [view, setView] = useState<'menu' | 'checkout' | 'tracker'>('menu');
   const [diningMode, setDiningMode] = useState<'dine-in' | 'takeaway'>('dine-in');
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -85,46 +86,105 @@ export default function CustomerPortalTemplate({
   const [customerName, setCustomerName] = useState('');
   const [kitchenNote, setKitchenNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [alertsEnabled, setAlertsEnabled] = useState(false);
   const [localToast, setLocalToast] = useState<string | null>(null);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const lastNotifiedStatusRef = useRef<string | null>(null);
 
   const pushToast = (msg: string) => {
     setLocalToast(msg);
-    onNotify?.(msg);
     window.setTimeout(() => {
       setLocalToast((prev) => (prev === msg ? null : prev));
-    }, 3800);
+    }, 5000);
   };
 
-  const playChime = (kind: 'alert' | 'ready') => {
+  // Restore this phone's active order ID on reload
+  useEffect(() => {
+    if (!activeOrderId) {
+      const saved = typeof window !== 'undefined' ? window.localStorage.getItem(storageKey) : null;
+      if (saved) onSelectActiveOrder(saved);
+    }
+  }, [activeOrderId, onSelectActiveOrder, storageKey]);
+
+  const unlockAudioAndNotifications = async () => {
     try {
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-      if (!audioCtxRef.current) audioCtxRef.current = new AudioCtx();
-      const ctx = audioCtxRef.current;
-      if (ctx.state === 'suspended') void ctx.resume();
+      if (AudioCtx) {
+        if (!audioCtxRef.current) audioCtxRef.current = new AudioCtx();
+        if (audioCtxRef.current.state === 'suspended') {
+          await audioCtxRef.current.resume();
+        }
+      }
+      if ('Notification' in window && Notification.permission === 'default') {
+        await Notification.requestPermission();
+      }
+      setAlertsEnabled(true);
+      playChime('alert');
+      pushToast('🔔 Alerts on! This phone will ring when your order is Ready.');
+    } catch {
+      pushToast('Alerts enabled for this session.');
+    }
+  };
 
+  const playChime = (kind: 'alert' | 'ready') => {
+    try {
+      const ctx = audioCtxRef.current;
+      if (!ctx) return;
+      if (ctx.state === 'suspended') void ctx.resume();
       const now = ctx.currentTime;
-      const notes = kind === 'ready' ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25];
+      const notes =
+        kind === 'ready' ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25];
       notes.forEach((freq, i) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = kind === 'ready' ? 'triangle' : 'sine';
         osc.frequency.setValueAtTime(freq, now + i * 0.12);
-        gain.gain.setValueAtTime(0.18, now + i * 0.12);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.45);
+        gain.gain.setValueAtTime(kind === 'ready' ? 0.25 : 0.16, now + i * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.55);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(now + i * 0.12);
-        osc.stop(now + i * 0.12 + 0.45);
+        osc.stop(now + i * 0.12 + 0.55);
       });
     } catch {
-      // Ignore autoplay restrictions before first tap
+      // Ignore autoplay blocks
     }
   };
+
+  const activeOrder = orders.find((o) => o.id === activeOrderId) || null;
+
+  // Trigger notification ONLY on the device that placed activeOrderId
+  useEffect(() => {
+    if (!activeOrder) return;
+    const status = (activeOrder.status || '').toLowerCase();
+    const key = `${activeOrder.id}:${status}`;
+    if (lastNotifiedStatusRef.current === key) return;
+    lastNotifiedStatusRef.current = key;
+
+    if (status === 'ready') {
+      playChime('ready');
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        navigator.vibrate([250, 120, 250]);
+      }
+      const title = `Order ${activeOrder.short_token || ''} is READY!`;
+      const body = `Show ${activeOrder.order_code || activeOrder.short_token || 'your token'} at ${tenant.name} counter.`;
+      pushToast(`🔔 ${title} ${body}`);
+
+      if (
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        Notification.permission === 'granted'
+      ) {
+        new Notification(title, { body });
+      }
+    } else if (status === 'preparing') {
+      playChime('alert');
+      pushToast(`🔥 Your order ${activeOrder.short_token || ''} is now being prepared!`);
+    }
+  }, [activeOrder, tenant.name]);
 
   const categories = useMemo(() => {
     const names = menu
@@ -162,7 +222,6 @@ export default function CustomerPortalTemplate({
       items.push({ id: found.id, name: found.name, qty, price });
       count += qty;
       subtotal += price * qty;
-
       const isBev =
         found.pack_type === 'beverage' ||
         (found.category || '').toLowerCase().includes('bev') ||
@@ -192,26 +251,29 @@ export default function CustomerPortalTemplate({
   };
 
   const quickAddCombo = (mode: 'chai-samosa' | 'filter-bun') => {
-    const match = (keywords: RegExp) => menu.find((m) => keywords.test(m.name));
+    const match = (re: RegExp) => menu.find((m) => re.test(m.name));
     if (mode === 'chai-samosa') {
       const chai = match(/chai|tea/i);
       const snack = match(/samosa|vada|poha|maggi/i);
       if (chai) updateCartQty(chai.id, 1);
       if (snack) updateCartQty(snack.id, 1);
-      pushToast('Added Kadak Chai + Snack combo to your bag.');
+      pushToast('Added Kadak Chai + Snack combo.');
       return;
     }
     const coffee = match(/coffee/i);
     const bun = match(/bun|maska|biscuit/i);
     if (coffee) updateCartQty(coffee.id, 1);
     if (bun) updateCartQty(bun.id, 1);
-    pushToast('Added Coffee + Bun pair to your bag.');
+    pushToast('Added Coffee + Bun pair.');
   };
 
   const handleCheckoutSubmit = async () => {
     if (bill.count === 0 || submitting) return;
     setSubmitting(true);
     try {
+      // Request notification permission right on the user's order tap
+      await unlockAudioAndNotifications();
+
       const created = await onPlaceOrder({
         diningMode,
         customerName:
@@ -225,11 +287,10 @@ export default function CustomerPortalTemplate({
       });
 
       if (created) {
+        window.localStorage.setItem(storageKey, created.id);
         onSelectActiveOrder(created.id);
         setCart({});
         setKitchenNote('');
-        playChime('alert');
-        pushToast(`Order ${created.order_code || created.short_token || ''} sent to kitchen.`);
         setView('tracker');
       }
     } finally {
@@ -241,7 +302,6 @@ export default function CustomerPortalTemplate({
     ['accepted', 'preparing'].includes((o.status || '').toLowerCase())
   );
   const readyOrders = orders.filter((o) => (o.status || '').toLowerCase() === 'ready');
-  const activeOrder = orders.find((o) => o.id === activeOrderId) || null;
   const activeToast = toastMessage || localToast;
 
   const stageSteps = [
@@ -264,9 +324,9 @@ export default function CustomerPortalTemplate({
         </div>
       )}
 
-      {/* Mobile-first customer header (zero staff links) */}
+      {/* Mobile Header */}
       <header className="sticky top-0 z-30 bg-[#231711] text-white shadow-md border-b border-[#4e3326]/60">
-        <div className="max-w-xl mx-auto px-3.5 py-3 flex items-center justify-between gap-2">
+        <div className="max-w-lg mx-auto px-3.5 py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-[#d97706] text-[#17100c] flex items-center justify-center font-extrabold text-lg shrink-0">
               ☕
@@ -274,7 +334,7 @@ export default function CustomerPortalTemplate({
             <div className="min-w-0">
               <h1 className="font-extrabold text-sm tracking-tight truncate">{tenant.name}</h1>
               <p className="text-[11px] text-amber-200/80 truncate">
-                Instant QR Menu • Live Prep Alerts
+                No App Required • Order & Track Live
               </p>
             </div>
           </div>
@@ -282,13 +342,10 @@ export default function CustomerPortalTemplate({
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={() => {
-                playChime('alert');
-                pushToast('Order sound alerts enabled.');
-              }}
+              onClick={() => void unlockAudioAndNotifications()}
               className="px-2.5 py-1.5 rounded-xl bg-[#36231a] border border-[#4e3326] text-amber-200 text-[11px] font-semibold"
             >
-              🔔 Alerts
+              {alertsEnabled ? '🔔 On' : '🔔 Alerts'}
             </button>
             {activeOrder && (
               <button
@@ -304,10 +361,10 @@ export default function CustomerPortalTemplate({
 
         {/* Live Kitchen Queue Strip */}
         <div className="bg-[#17100c] border-t border-[#36231a] px-3.5 py-2 text-[11px]">
-          <div className="max-w-xl mx-auto flex items-center justify-between gap-3 overflow-x-auto">
+          <div className="max-w-lg mx-auto flex items-center justify-between gap-3 overflow-x-auto">
             <div className="flex items-center gap-1.5 whitespace-nowrap">
               <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-extrabold text-[10px]">
-                🔥 Prep
+                🔥 Preparing
               </span>
               <span className="font-mono font-bold text-amber-200">
                 {preparingOrders.length
@@ -317,7 +374,7 @@ export default function CustomerPortalTemplate({
             </div>
             <div className="flex items-center gap-1.5 whitespace-nowrap">
               <span className="px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-300 font-extrabold text-[10px]">
-                ✅ Ready
+                ✅ Ready Now
               </span>
               <span className="font-mono font-bold text-emerald-300">
                 {readyOrders.length
@@ -330,15 +387,15 @@ export default function CustomerPortalTemplate({
       </header>
 
       {view === 'menu' && (
-        <main className="flex-1 max-w-xl w-full mx-auto px-3.5 pt-3.5 pb-28 space-y-3.5">
-          {/* Dining Mode Toggle */}
+        <main className="flex-1 max-w-lg w-full mx-auto px-3.5 pt-3.5 pb-28 space-y-3.5">
+          {/* Step 1: Order Mode */}
           <div className="bg-white rounded-2xl p-3 border border-amber-200/80 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#92400e]">
-                Order Mode
+                Step 1 • Select Order Mode
               </span>
-              <span className="text-[11px] text-slate-500">
-                {diningMode === 'dine-in' ? 'Zero packaging fee' : 'Parcel box/cup fees apply'}
+              <span className="text-[10px] text-slate-500">
+                {diningMode === 'dine-in' ? 'Zero packaging fee' : 'Parcel fees apply'}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
@@ -363,39 +420,60 @@ export default function CustomerPortalTemplate({
             </div>
           </div>
 
-          {/* Shop Promo / Ad Banners */}
-          <div className="flex gap-2.5 overflow-x-auto pb-1">
-            <button
-              type="button"
-              onClick={() => quickAddCombo('chai-samosa')}
-              className="min-w-[240px] flex-1 text-left rounded-2xl p-3.5 bg-gradient-to-br from-amber-600 via-orange-600 to-rose-600 text-white shadow-sm"
-            >
-              <span className="inline-block px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold uppercase">
-                🔥 Combo Banner
+          {/* Running Combo & Ad Banners */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between px-0.5">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                ✨ Today&apos;s Combos &amp; Deals
               </span>
-              <div className="font-extrabold text-sm mt-1">Kadak Chai + Snack</div>
-              <div className="text-[11px] text-amber-100 mt-0.5">Tap to quick-add pair</div>
-            </button>
-            <button
-              type="button"
-              onClick={() => quickAddCombo('filter-bun')}
-              className="min-w-[240px] flex-1 text-left rounded-2xl p-3.5 bg-gradient-to-br from-[#231711] via-[#36231a] to-amber-900 text-white shadow-sm"
-            >
-              <span className="inline-block px-2 py-0.5 rounded-full bg-amber-400/25 text-amber-300 text-[10px] font-extrabold uppercase">
-                ✨ Cafe Ad
-              </span>
-              <div className="font-extrabold text-sm mt-1">Coffee + Bun Special</div>
-              <div className="text-[11px] text-amber-200/80 mt-0.5">Freshly brewed to order</div>
-            </button>
+              <span className="text-[10px] text-slate-400">Swipe →</span>
+            </div>
+            <div className="flex gap-2.5 overflow-x-auto pb-1 snap-x">
+              <button
+                type="button"
+                onClick={() => quickAddCombo('chai-samosa')}
+                className="min-w-[235px] snap-start text-left rounded-2xl p-3.5 bg-gradient-to-br from-amber-600 via-orange-600 to-rose-600 text-white shadow-sm"
+              >
+                <span className="inline-block px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold uppercase">
+                  🔥 Bestseller Combo
+                </span>
+                <div className="font-extrabold text-sm mt-1">Kadak Chai + Samosa</div>
+                <div className="text-[11px] text-amber-100 mt-0.5">Tap to quick-add</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => quickAddCombo('filter-bun')}
+                className="min-w-[235px] snap-start text-left rounded-2xl p-3.5 bg-gradient-to-br from-[#231711] via-[#36231a] to-amber-900 text-white shadow-sm"
+              >
+                <span className="inline-block px-2 py-0.5 rounded-full bg-amber-400/25 text-amber-300 text-[10px] font-extrabold uppercase">
+                  🥐 Irani Special
+                </span>
+                <div className="font-extrabold text-sm mt-1">Filter Coffee + Bun Maska</div>
+                <div className="text-[11px] text-amber-200/80 mt-0.5">Freshly brewed pair</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDiningMode('takeaway')}
+                className="min-w-[235px] snap-start text-left rounded-2xl p-3.5 bg-gradient-to-br from-indigo-700 via-blue-700 to-cyan-700 text-white shadow-sm"
+              >
+                <span className="inline-block px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold uppercase">
+                  🥡 Parcel Express
+                </span>
+                <div className="font-extrabold text-sm mt-1">Spill-Proof Flask &amp; Bag</div>
+                <div className="text-[11px] text-blue-100 mt-0.5">Switch to Takeaway →</div>
+              </button>
+            </div>
           </div>
 
-          {/* Search & Categories */}
+          {/* Search & Category Pills */}
           <div className="space-y-2">
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search menu items..."
+              placeholder="Search Masala Chai, Filter Coffee, Samosa..."
               className="w-full px-3.5 py-2.5 text-sm bg-white border border-amber-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#d97706]"
             />
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
@@ -404,7 +482,7 @@ export default function CustomerPortalTemplate({
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap ${
                     selectedCategory === cat
                       ? 'bg-[#231711] text-white'
                       : 'bg-white border border-amber-200 text-slate-600'
@@ -416,57 +494,69 @@ export default function CustomerPortalTemplate({
             </div>
           </div>
 
-          {/* Menu Cards */}
-          <div className="space-y-2.5">
+          {/* Mobile Bento Grid Menu */}
+          <div className="grid grid-cols-2 gap-2.5">
             {filteredMenu.map((item) => {
               const qty = cart[item.id] || 0;
               return (
                 <div
                   key={item.id}
-                  className="bg-white rounded-2xl p-3 border border-amber-200/70 flex items-center justify-between gap-3 shadow-xs"
+                  className="bg-white rounded-2xl p-3 border border-amber-200/70 flex flex-col justify-between gap-2 shadow-xs"
                 >
-                  <div className="flex items-start gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-xl bg-[#fbeed9] flex items-center justify-center text-xl shrink-0">
-                      {item.emoji || '☕'}
-                    </div>
-                    <div className="min-w-0">
-                      <h2 className="font-extrabold text-sm text-slate-900 truncate">{item.name}</h2>
-                      {item.description && (
-                        <p className="text-[11px] text-slate-500 line-clamp-2">{item.description}</p>
-                      )}
-                      <div className="font-mono font-extrabold text-sm text-[#231711] mt-1">
-                        ₹{Number(item.price).toFixed(0)}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <div className="w-10 h-10 rounded-xl bg-[#fbeed9] flex items-center justify-center text-xl">
+                        {item.emoji || '☕'}
                       </div>
+                      {item.is_popular && (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-100 text-[#92400e] text-[9px] font-extrabold uppercase">
+                          Popular
+                        </span>
+                      )}
                     </div>
+                    <h2 className="font-extrabold text-xs text-slate-900 leading-snug line-clamp-2">
+                      {item.name}
+                    </h2>
+                    {item.description && (
+                      <p className="text-[10px] text-slate-500 line-clamp-2 leading-tight">
+                        {item.description}
+                      </p>
+                    )}
                   </div>
 
-                  {qty === 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => updateCartQty(item.id, 1)}
-                      className="px-3.5 py-2 rounded-xl bg-[#fbeed9] text-[#17100c] border border-amber-400/50 font-extrabold text-xs shrink-0"
-                    >
-                      + ADD
-                    </button>
-                  ) : (
-                    <div className="flex items-center bg-[#231711] text-white rounded-xl overflow-hidden shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => updateCartQty(item.id, -1)}
-                        className="px-2.5 py-1.5 text-xs font-extrabold"
-                      >
-                        −
-                      </button>
-                      <span className="px-2 text-xs font-mono font-extrabold">{qty}</span>
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="font-mono font-extrabold text-sm text-[#231711]">
+                      ₹{Number(item.price).toFixed(0)}
+                    </span>
+
+                    {qty === 0 ? (
                       <button
                         type="button"
                         onClick={() => updateCartQty(item.id, 1)}
-                        className="px-2.5 py-1.5 text-xs font-extrabold"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#fbeed9] text-[#17100c] border border-amber-400/50 font-extrabold text-[11px]"
                       >
-                        +
+                        + ADD
                       </button>
-                    </div>
-                  )}
+                    ) : (
+                      <div className="flex items-center bg-[#231711] text-white rounded-lg overflow-hidden">
+                        <button
+                          type="button"
+                          onClick={() => updateCartQty(item.id, -1)}
+                          className="px-2 py-1 text-[11px] font-extrabold"
+                        >
+                          −
+                        </button>
+                        <span className="px-1.5 text-[11px] font-mono font-extrabold">{qty}</span>
+                        <button
+                          type="button"
+                          onClick={() => updateCartQty(item.id, 1)}
+                          className="px-2 py-1 text-[11px] font-extrabold"
+                        >
+                          +
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               );
             })}
@@ -475,7 +565,7 @@ export default function CustomerPortalTemplate({
       )}
 
       {view === 'checkout' && (
-        <section className="flex-1 max-w-xl w-full mx-auto px-3.5 py-4 pb-24 space-y-3.5">
+        <section className="flex-1 max-w-lg w-full mx-auto px-3.5 py-4 pb-24 space-y-3.5">
           <button
             type="button"
             onClick={() => setView('menu')}
@@ -524,7 +614,7 @@ export default function CustomerPortalTemplate({
             </div>
             {diningMode === 'takeaway' && (
               <div className="flex justify-between text-indigo-700 font-bold">
-                <span>Packaging & Carry Bag</span>
+                <span>Packaging &amp; Carry Bag</span>
                 <span className="font-mono">₹{bill.packagingFee.toFixed(2)}</span>
               </div>
             )}
@@ -544,13 +634,15 @@ export default function CustomerPortalTemplate({
             onClick={() => void handleCheckoutSubmit()}
             className="w-full py-3.5 rounded-2xl bg-[#2b84ea] text-white font-extrabold text-sm shadow-lg disabled:opacity-60"
           >
-            {submitting ? 'Confirming Order...' : `Pay & Place Order • ₹${bill.totalAmount.toFixed(2)}`}
+            {submitting
+              ? 'Placing Order...'
+              : `Pay & Place Order • ₹${bill.totalAmount.toFixed(2)}`}
           </button>
         </section>
       )}
 
       {view === 'tracker' && activeOrder && (
-        <section className="flex-1 max-w-xl w-full mx-auto px-3.5 py-4 pb-20 space-y-3.5">
+        <section className="flex-1 max-w-lg w-full mx-auto px-3.5 py-4 pb-20 space-y-3.5">
           <button
             type="button"
             onClick={() => setView('menu')}
@@ -571,6 +663,9 @@ export default function CustomerPortalTemplate({
             <h2 className="font-extrabold text-lg text-slate-900">
               {activeOrder.order_code || 'Order Confirmed'}
             </h2>
+            <p className="text-xs text-slate-600">
+              Keep this tab open on your phone—you&apos;ll get a chime, vibration, and alert the moment your order is <strong>Ready</strong>.
+            </p>
 
             <div className="grid grid-cols-5 gap-1 pt-1">
               {stageSteps.map((step, idx) => (
@@ -590,7 +685,7 @@ export default function CustomerPortalTemplate({
 
       {view === 'menu' && bill.count > 0 && (
         <div className="fixed bottom-0 inset-x-0 z-30 p-3 bg-gradient-to-t from-[#fdf8f2] via-[#fdf8f2]/95 to-transparent">
-          <div className="max-w-xl mx-auto">
+          <div className="max-w-lg mx-auto">
             <button
               type="button"
               onClick={() => setView('checkout')}
