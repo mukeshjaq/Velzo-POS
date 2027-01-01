@@ -149,6 +149,17 @@ export default function OwnersPortal() {
         </button>
         <button
           type="button"
+          onClick={() => setActiveTab('ledger')}
+          className={`px-4 py-2 rounded-xl text-xs font-extrabold ${
+            activeTab === 'ledger'
+              ? 'bg-amber-500 text-slate-950'
+              : 'bg-slate-900 text-slate-300 border border-slate-800'
+          }`}
+        >
+          3-Month Bills &amp; Statements
+        </button>
+        <button
+          type="button"
           onClick={() => setActiveTab('inventory')}
           className={`px-4 py-2 rounded-xl text-xs font-extrabold ${
             activeTab === 'inventory'
@@ -186,6 +197,10 @@ export default function OwnersPortal() {
             );
           })}
         </section>
+      )}
+
+      {activeTab === 'ledger' && (
+        <OwnerBillLedgerSection orders={orders} shopName={tenant.name} />
       )}
 
       {activeTab === 'charts' && (
