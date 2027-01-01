@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { getPlanEntitlements, type PlanCode } from '@/lib/entitlements';
 import OwnerInventorySection from '@/components/OwnerInventorySection';
+import OwnerSalesChartsSection from '@/components/OwnerSalesChartsSection';
 
 export default function OwnersPortal() {
   const supabase = createClient();
@@ -121,37 +122,82 @@ export default function OwnersPortal() {
         </div>
       </div>
 
-      <section className="rounded-xl border p-4 space-y-3">
-        <h2 className="font-semibold">Gated Order Queue (1 Active Order at a Time)</h2>
-        {orders.map((o) => {
-          const locked = o.status !== 'COMPLETED' && o.id !== firstIncompleteId;
-          return (
-            <div key={o.id} className={`rounded-lg border p-3 ${locked ? 'opacity-50' : ''}`}>
-              <div className="flex justify-between text-sm font-medium">
-                <span>{o.items?.[0]?.title} — ₹{o.total_inr}</span>
-                <span>{o.status} {locked ? '(LOCKED)' : ''}</span>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button disabled={locked || o.status !== 'ACCEPTED'} onClick={() => transition(o, 'STARTED_PREPARING')} className="rounded border px-2 py-1 text-xs">
-                  Started Preparing
-                </button>
-                <button disabled={locked || o.status !== 'STARTED_PREPARING'} onClick={() => transition(o, 'READY_TO_TAKE')} className="rounded border px-2 py-1 text-xs">
-                  Ready to Take
-                </button>
-                <button disabled={locked || o.status !== 'READY_TO_TAKE'} onClick={() => transition(o, 'COMPLETED')} className="rounded bg-black px-2 py-1 text-xs text-white">
-                  Complete Order
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </section>
+      {/* TAB BUTTON BAR */}
+      <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-3">
+        <button
+          type="button"
+          onClick={() => setActiveTab('queue')}
+          className={`px-4 py-2 rounded-xl text-xs font-extrabold ${
+            activeTab === 'queue'
+              ? 'bg-amber-500 text-slate-950'
+              : 'bg-slate-900 text-slate-300 border border-slate-800'
+          }`}
+        >
+          Live Kitchen Queue
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('charts')}
+          className={`px-4 py-2 rounded-xl text-xs font-extrabold ${
+            activeTab === 'charts'
+              ? 'bg-amber-500 text-slate-950'
+              : 'bg-slate-900 text-slate-300 border border-slate-800'
+          }`}
+        >
+          Sales &amp; Beverage Charts
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('inventory')}
+          className={`px-4 py-2 rounded-xl text-xs font-extrabold ${
+            activeTab === 'inventory'
+              ? 'bg-amber-500 text-slate-950'
+              : 'bg-slate-900 text-slate-300 border border-slate-800'
+          }`}
+        >
+          📦 Inventory &amp; Reorder Alerts
+        </button>
+      </div>
 
-      <OwnerInventorySection
-        supabase={supabase}
-        tenantId={tenant.id}
-        onLowStockCountChange={setLowStockCount}
-      />
+      {activeTab === 'queue' && (
+        <section className="rounded-xl border p-4 space-y-3">
+          <h2 className="font-semibold">Gated Order Queue (1 Active Order at a Time)</h2>
+          {orders.map((o) => {
+            const locked = o.status !== 'COMPLETED' && o.id !== firstIncompleteId;
+            return (
+              <div key={o.id} className={`rounded-lg border p-3 ${locked ? 'opacity-50' : ''}`}>
+                <div className="flex justify-between text-sm font-medium">
+                  <span>{o.items?.[0]?.title} — ₹{o.total_inr}</span>
+                  <span>{o.status} {locked ? '(LOCKED)' : ''}</span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button disabled={locked || o.status !== 'ACCEPTED'} onClick={() => transition(o, 'STARTED_PREPARING')} className="rounded border px-2 py-1 text-xs">
+                    Started Preparing
+                  </button>
+                  <button disabled={locked || o.status !== 'STARTED_PREPARING'} onClick={() => transition(o, 'READY_TO_TAKE')} className="rounded border px-2 py-1 text-xs">
+                    Ready to Take
+                  </button>
+                  <button disabled={locked || o.status !== 'READY_TO_TAKE'} onClick={() => transition(o, 'COMPLETED')} className="rounded bg-black px-2 py-1 text-xs text-white">
+                    Complete Order
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      {activeTab === 'charts' && (
+        <OwnerSalesChartsSection orders={orders} />
+      )}
+
+      {activeTab === 'inventory' && (
+        <OwnerInventorySection
+          supabase={supabase}
+          tenantId={tenant.id}
+          onLowStockCountChange={setLowStockCount}
+        />
+      )}
 
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-xl border p-4 space-y-2">
