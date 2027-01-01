@@ -17,6 +17,7 @@ export default function OwnersPortal() {
   const [newItemTitle, setNewItemTitle] = useState('');
   const [newItemPrice, setNewItemPrice] = useState('40');
   const [file, setFile] = useState<File | null>(null);
+  const [activeTab, setActiveTab] = useState<'queue' | 'ledger' | 'charts' | 'inventory'>('queue');
 
   async function refresh() {
     const { data: t } = await supabase.from('tenants').select('*').eq('slug', '0mini-chai').single();
