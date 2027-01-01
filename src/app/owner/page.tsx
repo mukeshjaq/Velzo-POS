@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client';
 import { getPlanEntitlements, type PlanCode } from '@/lib/entitlements';
 import OwnerInventorySection from '@/components/OwnerInventorySection';
 import OwnerSalesChartsSection from '@/components/OwnerSalesChartsSection';
+import OwnerBillLedgerSection from '@/components/OwnerBillLedgerSection';
 
 export default function OwnersPortal() {
   const supabase = createClient();
