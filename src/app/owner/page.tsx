@@ -3,11 +3,13 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { getPlanEntitlements, type PlanCode } from '@/lib/entitlements';
+import OwnerInventorySection from '@/components/OwnerInventorySection';
 
 export default function OwnersPortal() {
   const supabase = createClient();
   const [tenant, setTenant] = useState<any>(null);
   const [orders, setOrders] = useState<any[]>([]);
+  const [lowStockCount, setLowStockCount] = useState(0);
   const [vendor, setVendor] = useState({ name: '', gstin: '', phone: '', email: '', amount: '1200' });
   const [newItemTitle, setNewItemTitle] = useState('');
   const [newItemPrice, setNewItemPrice] = useState('40');
@@ -110,7 +112,12 @@ export default function OwnersPortal() {
     <main className="mx-auto max-w-4xl p-6 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">Owners Portal — {tenant.name}</h1>
-        <span className="rounded-full bg-neutral-900 px-3 py-1 text-xs text-white">{ent.label}</span>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-rose-950/60 border border-rose-500/40 px-3 py-1 text-xs text-rose-300">
+            Low Stock: {lowStockCount}
+          </span>
+          <span className="rounded-full bg-neutral-900 px-3 py-1 text-xs text-white">{ent.label}</span>
+        </div>
       </div>
 
       <section className="rounded-xl border p-4 space-y-3">
@@ -138,6 +145,12 @@ export default function OwnersPortal() {
           );
         })}
       </section>
+
+      <OwnerInventorySection
+        supabase={supabase}
+        tenantId={tenant.id}
+        onLowStockCountChange={setLowStockCount}
+      />
 
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-xl border p-4 space-y-2">
