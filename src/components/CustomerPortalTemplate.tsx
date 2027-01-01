@@ -57,6 +57,53 @@ interface CustomerPortalTemplateProps {
 
 const CATEGORIES = ['All', 'Chai', 'Coffee', 'Bites'] as const;
 
+export interface PortalTenant {
+  id: string;
+  slug: string;
+  name: string;
+  brand_name?: string | null;
+  gstin?: string | null;
+  primary_color?: string | null;
+  bill_bg_url?: string | null;
+  special_banner?: string | null;
+  offer_banner?: string | null;
+  plan_code?: string | null;
+  daily_scan_limit?: number | null;
+}
+
+export interface PortalOrder {
+  id: string;
+  tenant_id?: string;
+  fifo_number?: number | null;
+  short_token?: string | null;
+  status: string;
+  order_type?: string | null;
+  total_inr?: number | null;
+  created_at?: string;
+  items?: Array<{
+    id?: string;
+    title?: string;
+    name?: string;
+    price_inr?: number;
+    qty?: number;
+  }> | null;
+}
+
+export interface PlaceOrderInput {
+  tenantId: string;
+  orderType: 'DINE_IN' | 'TAKEAWAY';
+  items: Array<{
+    id: string;
+    title: string;
+    price_inr: number;
+    qty: number;
+    pack_fee_inr?: number;
+  }>;
+  customerName?: string;
+  customerPhone?: string;
+  paymentMethod?: string;
+}
+
 export default function CustomerPortalTemplate({
   shopName,
   tagline = 'Small-batch decoctions & warm counter bakes.',
