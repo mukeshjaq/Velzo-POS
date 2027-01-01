@@ -10,6 +10,7 @@ export default function OwnersPortal() {
   const [tenant, setTenant] = useState<any>(null);
   const [orders, setOrders] = useState<any[]>([]);
   const [lowStockCount, setLowStockCount] = useState(0);
+  const [activeTab, setActiveTab] = useState<'queue' | 'charts' | 'inventory'>('queue');
   const [vendor, setVendor] = useState({ name: '', gstin: '', phone: '', email: '', amount: '1200' });
   const [newItemTitle, setNewItemTitle] = useState('');
   const [newItemPrice, setNewItemPrice] = useState('40');
