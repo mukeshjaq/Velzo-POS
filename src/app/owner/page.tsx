@@ -10,6 +10,17 @@ import OwnerBillLedgerSection from '@/components/OwnerBillLedgerSection';
 type OwnerTab = 'queue' | 'charts' | 'ledger' | 'inventory';
 type StudioDrawer = null | 'studio' | 'vendor';
 
+const THEME = {
+  bg: '#070B14',
+  surface: '#0F172A',
+  surfaceElev: '#111C33',
+  border: 'rgba(148, 163, 184, 0.2)',
+  amber: '#F59E0B',
+  amberText: '#090D16',
+  text: '#F8FAFC',
+  muted: '#94A3B8',
+};
+
 export default function OwnersPortal() {
   const supabase = useMemo(() => createClient(), []);
   const [tenant, setTenant] = useState<any>(null);
@@ -203,8 +214,14 @@ export default function OwnersPortal() {
 
   if (!tenant) {
     return (
-      <div className="min-h-screen bg-[#070B14] text-slate-200 flex items-center justify-center p-6">
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/80 px-6 py-4 text-sm text-slate-300 flex items-center gap-3">
+      <div
+        style={{ backgroundColor: THEME.bg, color: THEME.text, minHeight: '100vh' }}
+        className="flex items-center justify-center p-6"
+      >
+        <div
+          style={{ backgroundColor: THEME.surface, borderColor: THEME.border }}
+          className="rounded-2xl border px-6 py-4 text-sm text-slate-200 flex items-center gap-3"
+        >
           <span className="h-2.5 w-2.5 rounded-full bg-amber-400 animate-pulse" />
           Loading Velzo Command Center…
         </div>
@@ -217,24 +234,23 @@ export default function OwnersPortal() {
   const activeOrder = orders.find((o) => o.id === firstIncompleteId);
   const upcomingOrders = orders.filter((o) => o.id !== firstIncompleteId && o.status !== 'COMPLETED');
 
-  const inputCls =
-    'w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400/80 focus:outline-none';
-  const primaryBtnCls =
-    'rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-extrabold text-slate-950 transition hover:bg-amber-300 active:scale-[0.99] disabled:opacity-40';
-  const secondaryBtnCls =
-    'rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 disabled:opacity-40';
+  const inputStyle = {
+    backgroundColor: '#060A13',
+    borderColor: THEME.border,
+    color: THEME.text,
+  };
 
   return (
-    <div className="min-h-screen bg-[#070B14] text-slate-100">
-      {/* Toast */}
+    <div style={{ backgroundColor: THEME.bg, color: THEME.text, minHeight: '100vh' }}>
       {toast && (
         <div className="fixed bottom-5 right-5 z-50">
           <div
-            className={`rounded-2xl border px-4 py-3 text-xs font-bold shadow-2xl backdrop-blur-md ${
-              toast.type === 'ok'
-                ? 'border-emerald-500/40 bg-emerald-950/90 text-emerald-200'
-                : 'border-rose-500/40 bg-rose-950/90 text-rose-200'
-            }`}
+            style={{
+              backgroundColor: toast.type === 'ok' ? '#064E3B' : '#4C0519',
+              borderColor: toast.type === 'ok' ? '#10B981' : '#F43F5E',
+              color: '#FFFFFF',
+            }}
+            className="rounded-2xl border px-4 py-3 text-xs font-bold shadow-2xl"
           >
             {toast.text}
           </div>
@@ -242,10 +258,22 @@ export default function OwnersPortal() {
       )}
 
       {/* Top Command Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#070B14]/85 backdrop-blur-xl">
+      <header
+        style={{
+          backgroundColor: 'rgba(11, 18, 34, 0.92)',
+          borderColor: THEME.border,
+        }}
+        className="sticky top-0 z-30 border-b backdrop-blur-xl"
+      >
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-4">
           <div className="flex items-center gap-3.5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 font-mono text-sm font-black text-slate-950 shadow-lg shadow-amber-500/15">
+            <div
+              style={{
+                background: 'linear-gradient(135deg, #F59E0B 0%, #EA580C 100%)',
+                color: THEME.amberText,
+              }}
+              className="flex h-11 w-11 items-center justify-center rounded-2xl font-mono text-sm font-black shadow-lg"
+            >
               VZ
             </div>
             <div>
@@ -253,16 +281,31 @@ export default function OwnersPortal() {
                 <h1 className="text-base font-extrabold tracking-tight text-white">
                   {tenant.name}
                 </h1>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                <span
+                  style={{
+                    backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                    borderColor: 'rgba(16, 185, 129, 0.4)',
+                    color: '#6EE7B7',
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                >
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
                   Live Sync
                 </span>
-                <span className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-[10px] font-semibold text-slate-300">
+                <span
+                  style={{
+                    backgroundColor: THEME.surfaceElev,
+                    borderColor: THEME.border,
+                    color: '#CBD5E1',
+                  }}
+                  className="rounded-full border px-2.5 py-0.5 text-[10px] font-semibold"
+                >
                   {ent.label}
                 </span>
               </div>
-              <p className="text-xs text-slate-400">
-                Velzo POS Command Center · Slug: <span className="font-mono text-slate-300">{tenant.slug}</span>
+              <p style={{ color: THEME.muted }} className="text-xs">
+                Velzo POS Command Center · Slug:{' '}
+                <span className="font-mono text-slate-200">{tenant.slug}</span>
               </p>
             </div>
           </div>
@@ -271,14 +314,24 @@ export default function OwnersPortal() {
             <button
               type="button"
               onClick={() => setDrawer('studio')}
-              className={secondaryBtnCls}
+              style={{
+                backgroundColor: THEME.surfaceElev,
+                borderColor: THEME.border,
+                color: '#F1F5F9',
+              }}
+              className="rounded-xl border px-3.5 py-2 text-xs font-bold transition hover:brightness-110"
             >
               ✦ Menu &amp; Studio
             </button>
             <button
               type="button"
               onClick={() => setDrawer('vendor')}
-              className={secondaryBtnCls}
+              style={{
+                backgroundColor: THEME.surfaceElev,
+                borderColor: THEME.border,
+                color: '#F1F5F9',
+              }}
+              className="rounded-xl border px-3.5 py-2 text-xs font-bold transition hover:brightness-110"
             >
               🧾 GST Invoice
             </button>
@@ -286,7 +339,8 @@ export default function OwnersPortal() {
               href={`/s/${tenant.slug}`}
               target="_blank"
               rel="noreferrer"
-              className={primaryBtnCls}
+              style={{ backgroundColor: THEME.amber, color: THEME.amberText }}
+              className="rounded-xl px-4 py-2.5 text-xs font-extrabold transition hover:brightness-110"
             >
               Open QR Menu ↗
             </a>
@@ -297,61 +351,79 @@ export default function OwnersPortal() {
       <main className="mx-auto max-w-6xl space-y-6 px-5 py-6">
         {/* KPI Strip */}
         <section className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-          <div className="rounded-2xl border border-slate-800/90 bg-slate-900/65 p-4">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <div
+            style={{ backgroundColor: THEME.surface, borderColor: THEME.border }}
+            className="rounded-2xl border p-4"
+          >
+            <div style={{ color: THEME.muted }} className="text-[11px] font-semibold uppercase tracking-wider">
               Today&apos;s Revenue
             </div>
             <div className="mt-1.5 font-mono text-2xl font-black tabular-nums text-white">
               ₹{kpis.todayRevenue.toLocaleString('en-IN')}
             </div>
-            <div className="mt-1 text-[11px] text-emerald-400/90">Live settled orders</div>
+            <div className="mt-1 text-[11px] text-emerald-400">Live settled orders</div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800/90 bg-slate-900/65 p-4">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <div
+            style={{ backgroundColor: THEME.surface, borderColor: THEME.border }}
+            className="rounded-2xl border p-4"
+          >
+            <div style={{ color: THEME.muted }} className="text-[11px] font-semibold uppercase tracking-wider">
               Active Kitchen Queue
             </div>
-            <div className="mt-1.5 font-mono text-2xl font-black tabular-nums text-amber-300">
+            <div className="mt-1.5 font-mono text-2xl font-black tabular-nums text-amber-400">
               {kpis.activeQueue}
             </div>
-            <div className="mt-1 text-[11px] text-slate-400">Strict 1-active FIFO gate</div>
+            <div style={{ color: THEME.muted }} className="mt-1 text-[11px]">
+              Strict 1-active FIFO gate
+            </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800/90 bg-slate-900/65 p-4">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <div
+            style={{ backgroundColor: THEME.surface, borderColor: THEME.border }}
+            className="rounded-2xl border p-4"
+          >
+            <div style={{ color: THEME.muted }} className="text-[11px] font-semibold uppercase tracking-wider">
               Total Orders
             </div>
             <div className="mt-1.5 font-mono text-2xl font-black tabular-nums text-white">
               {kpis.totalOrders}
             </div>
-            <div className="mt-1 text-[11px] text-slate-400">Synced with ledger</div>
+            <div style={{ color: THEME.muted }} className="mt-1 text-[11px]">
+              Synced with ledger
+            </div>
           </div>
 
           <button
             type="button"
             onClick={() => setActiveTab('inventory')}
-            className={`text-left rounded-2xl border p-4 transition ${
-              lowStockCount > 0
-                ? 'border-rose-500/40 bg-rose-950/25 hover:border-rose-400/60'
-                : 'border-slate-800/90 bg-slate-900/65 hover:border-slate-700'
-            }`}
+            style={{
+              backgroundColor: lowStockCount > 0 ? 'rgba(127, 29, 29, 0.35)' : THEME.surface,
+              borderColor: lowStockCount > 0 ? 'rgba(248, 113, 113, 0.55)' : THEME.border,
+            }}
+            className="text-left rounded-2xl border p-4 transition hover:brightness-110"
           >
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <div style={{ color: THEME.muted }} className="text-[11px] font-semibold uppercase tracking-wider">
               Low Stock Alerts
             </div>
             <div
               className={`mt-1.5 font-mono text-2xl font-black tabular-nums ${
-                lowStockCount > 0 ? 'text-rose-400' : 'text-emerald-300'
+                lowStockCount > 0 ? 'text-rose-400' : 'text-emerald-400'
               }`}
             >
               {lowStockCount}
             </div>
-            <div className="mt-1 text-[11px] text-slate-400">Tap to manage stock →</div>
+            <div style={{ color: THEME.muted }} className="mt-1 text-[11px]">
+              Tap to manage stock →
+            </div>
           </button>
         </section>
 
         {/* Workspace Navigation Pills */}
-        <nav className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800/80 bg-slate-900/45 p-2">
+        <nav
+          style={{ backgroundColor: THEME.surface, borderColor: THEME.border }}
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-2"
+        >
           <div className="flex flex-wrap gap-1.5">
             {(
               [
@@ -367,11 +439,12 @@ export default function OwnersPortal() {
                   key={key}
                   type="button"
                   onClick={() => setActiveTab(key)}
-                  className={`rounded-xl px-4 py-2 text-xs font-extrabold transition ${
+                  style={
                     active
-                      ? 'bg-amber-400 text-slate-950 shadow-sm'
-                      : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
-                  }`}
+                      ? { backgroundColor: THEME.amber, color: THEME.amberText }
+                      : { backgroundColor: 'transparent', color: '#CBD5E1' }
+                  }
+                  className="rounded-xl px-4 py-2 text-xs font-extrabold transition"
                 >
                   {label}
                 </button>
@@ -382,7 +455,8 @@ export default function OwnersPortal() {
           <button
             type="button"
             onClick={() => void refresh()}
-            className="rounded-xl px-3 py-2 text-xs font-semibold text-slate-400 transition hover:bg-slate-800 hover:text-white"
+            style={{ color: THEME.muted }}
+            className="rounded-xl px-3 py-2 text-xs font-semibold transition hover:text-white"
           >
             ↻ Sync now
           </button>
@@ -392,10 +466,22 @@ export default function OwnersPortal() {
         {activeTab === 'queue' && (
           <section className="space-y-4">
             {activeOrder ? (
-              <div className="rounded-3xl border border-amber-400/35 bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/25 p-6 shadow-xl">
+              <div
+                style={{
+                  background: 'linear-gradient(135deg, #111C33 0%, #261A0A 100%)',
+                  borderColor: 'rgba(245, 158, 11, 0.45)',
+                }}
+                className="rounded-3xl border p-6 shadow-xl"
+              >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <div className="inline-flex items-center gap-2 rounded-full bg-amber-400/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                    <div
+                      style={{
+                        backgroundColor: 'rgba(245, 158, 11, 0.18)',
+                        color: '#FBBF24',
+                      }}
+                      className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
+                    >
                       Active Ticket · Now Preparing
                     </div>
                     <h2 className="mt-3 text-xl font-black text-white">
@@ -406,7 +492,7 @@ export default function OwnersPortal() {
                         </span>
                       )}
                     </h2>
-                    <p className="mt-1 font-mono text-sm text-slate-300">
+                    <p className="mt-1 font-mono text-sm text-slate-200">
                       ₹{Number(activeOrder.total_inr ?? 0).toLocaleString('en-IN')} ·{' '}
                       <span className="text-amber-300">{activeOrder.status}</span>
                     </p>
@@ -417,7 +503,12 @@ export default function OwnersPortal() {
                       type="button"
                       disabled={busyOrderId === activeOrder.id || activeOrder.status !== 'ACCEPTED'}
                       onClick={() => void transition(activeOrder, 'STARTED_PREPARING')}
-                      className={secondaryBtnCls}
+                      style={{
+                        backgroundColor: THEME.surfaceElev,
+                        borderColor: THEME.border,
+                        color: '#F8FAFC',
+                      }}
+                      className="rounded-xl border px-3.5 py-2 text-xs font-bold disabled:opacity-40"
                     >
                       Start Preparing
                     </button>
@@ -427,7 +518,12 @@ export default function OwnersPortal() {
                         busyOrderId === activeOrder.id || activeOrder.status !== 'STARTED_PREPARING'
                       }
                       onClick={() => void transition(activeOrder, 'READY_TO_TAKE')}
-                      className="rounded-xl border border-sky-400/40 bg-sky-500/15 px-4 py-2 text-xs font-extrabold text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-40"
+                      style={{
+                        backgroundColor: 'rgba(14, 165, 233, 0.2)',
+                        borderColor: 'rgba(56, 189, 248, 0.5)',
+                        color: '#7DD3FC',
+                      }}
+                      className="rounded-xl border px-4 py-2 text-xs font-extrabold disabled:opacity-40"
                     >
                       Ready to Take
                     </button>
@@ -437,7 +533,8 @@ export default function OwnersPortal() {
                         busyOrderId === activeOrder.id || activeOrder.status !== 'READY_TO_TAKE'
                       }
                       onClick={() => void transition(activeOrder, 'COMPLETED')}
-                      className={primaryBtnCls}
+                      style={{ backgroundColor: THEME.amber, color: THEME.amberText }}
+                      className="rounded-xl px-4 py-2.5 text-xs font-extrabold disabled:opacity-40"
                     >
                       Complete &amp; Next →
                     </button>
@@ -445,42 +542,54 @@ export default function OwnersPortal() {
                 </div>
               </div>
             ) : (
-              <div className="rounded-3xl border border-slate-800 bg-slate-900/50 p-8 text-center">
-                <div className="text-sm font-bold text-slate-200">Kitchen queue is clear</div>
-                <p className="mt-1 text-xs text-slate-400">
+              <div
+                style={{ backgroundColor: THEME.surface, borderColor: THEME.border }}
+                className="rounded-3xl border p-8 text-center"
+              >
+                <div className="text-sm font-bold text-slate-100">Kitchen queue is clear</div>
+                <p style={{ color: THEME.muted }} className="mt-1 text-xs">
                   Incoming QR orders from <span className="font-mono">/s/{tenant.slug}</span> appear here automatically.
                 </p>
               </div>
             )}
 
-            {/* Upcoming Locked Tickets */}
-            <div className="rounded-3xl border border-slate-800/90 bg-slate-900/55 p-5 space-y-3">
+            <div
+              style={{ backgroundColor: THEME.surface, borderColor: THEME.border }}
+              className="rounded-3xl border p-5 space-y-3"
+            >
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-extrabold text-slate-100">Upcoming Queue (FIFO)</h3>
-                <span className="text-xs text-slate-400">{upcomingOrders.length} waiting</span>
+                <span style={{ color: THEME.muted }} className="text-xs">
+                  {upcomingOrders.length} waiting
+                </span>
               </div>
 
               {upcomingOrders.length === 0 ? (
-                <p className="text-xs text-slate-500">No queued tickets behind the active order.</p>
+                <p style={{ color: THEME.muted }} className="text-xs">
+                  No queued tickets behind the active order.
+                </p>
               ) : (
                 <div className="divide-y divide-slate-800/80">
                   {upcomingOrders.map((o, idx) => (
                     <div
                       key={o.id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm opacity-75"
+                      className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm opacity-80"
                     >
                       <div className="flex items-center gap-3">
-                        <span className="font-mono text-xs font-bold text-slate-500">
+                        <span className="font-mono text-xs font-bold text-slate-400">
                           #{String(idx + 2).padStart(2, '0')}
                         </span>
-                        <span className="font-semibold text-slate-200">
+                        <span className="font-semibold text-slate-100">
                           {o.items?.[0]?.title ?? 'Order'}
                         </span>
-                        <span className="font-mono text-xs text-slate-400">
+                        <span className="font-mono text-xs text-slate-300">
                           ₹{Number(o.total_inr ?? 0)}
                         </span>
                       </div>
-                      <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-mono text-[10px] font-bold text-slate-400">
+                      <span
+                        style={{ backgroundColor: '#060A13', borderColor: THEME.border }}
+                        className="rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold text-slate-300"
+                      >
                         {o.status} · LOCKED
                       </span>
                     </div>
@@ -491,15 +600,10 @@ export default function OwnersPortal() {
           </section>
         )}
 
-        {/* TAB 2: SALES & BEVERAGE CHARTS */}
         {activeTab === 'charts' && <OwnerSalesChartsSection orders={orders} />}
-
-        {/* TAB 3: BILL LEDGER */}
         {activeTab === 'ledger' && (
           <OwnerBillLedgerSection orders={orders} shopName={tenant.name} />
         )}
-
-        {/* TAB 4: INVENTORY */}
         {activeTab === 'inventory' && (
           <OwnerInventorySection
             supabase={supabase}
@@ -511,32 +615,47 @@ export default function OwnersPortal() {
 
       {/* DRAWER: MENU & BRAND STUDIO */}
       {drawer === 'studio' && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
-          <div className="h-full w-full max-w-lg overflow-y-auto border-l border-slate-800 bg-[#0B101B] p-6 space-y-6">
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm">
+          <div
+            style={{ backgroundColor: '#0B1120', borderColor: THEME.border }}
+            className="h-full w-full max-w-lg overflow-y-auto border-l p-6 space-y-6"
+          >
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <div>
                 <h2 className="text-base font-black text-white">Menu &amp; Billing Studio</h2>
-                <p className="text-xs text-slate-400">Publish items, banners &amp; GST styling</p>
+                <p style={{ color: THEME.muted }} className="text-xs">
+                  Publish items, banners &amp; GST styling
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setDrawer(null)}
-                className={secondaryBtnCls}
+                style={{
+                  backgroundColor: THEME.surfaceElev,
+                  borderColor: THEME.border,
+                  color: '#F1F5F9',
+                }}
+                className="rounded-xl border px-3.5 py-2 text-xs font-bold"
               >
                 Close ✕
               </button>
             </div>
 
-            <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
-              <h3 className="text-sm font-extrabold text-amber-300">Add Menu Item + Photo</h3>
+            <section
+              style={{ backgroundColor: THEME.surface, borderColor: THEME.border }}
+              className="rounded-2xl border p-4 space-y-3"
+            >
+              <h3 className="text-sm font-extrabold text-amber-400">Add Menu Item + Photo</h3>
               <input
-                className={inputCls}
+                style={inputStyle}
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none"
                 placeholder="Item name (e.g. Irani Bun Maska)"
                 value={newItemTitle}
                 onChange={(e) => setNewItemTitle(e.target.value)}
               />
               <input
-                className={inputCls}
+                style={inputStyle}
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none"
                 placeholder="Price INR"
                 value={newItemPrice}
                 onChange={(e) => setNewItemPrice(e.target.value)}
@@ -545,28 +664,34 @@ export default function OwnersPortal() {
                 type="file"
                 accept="image/*"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="block w-full text-xs text-slate-300 file:mr-3 file:rounded-xl file:border-0 file:bg-slate-800 file:px-3 file:py-2 file:text-xs file:font-bold file:text-amber-300"
+                className="block w-full text-xs text-slate-300"
               />
               <button
                 type="button"
                 disabled={uploadingItem}
                 onClick={() => void addMenuItem()}
-                className={primaryBtnCls}
+                style={{ backgroundColor: THEME.amber, color: THEME.amberText }}
+                className="rounded-xl px-4 py-2.5 text-xs font-extrabold disabled:opacity-40"
               >
                 {uploadingItem ? 'Uploading…' : 'Upload Item'}
               </button>
             </section>
 
-            <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+            <section
+              style={{ backgroundColor: THEME.surface, borderColor: THEME.border }}
+              className="rounded-2xl border p-4 space-y-3"
+            >
               <h3 className="text-sm font-extrabold text-white">Landing Banners &amp; Billing</h3>
               <input
-                className={inputCls}
+                style={inputStyle}
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none"
                 value={tenant.special_banner ?? ''}
                 onChange={(e) => setTenant({ ...tenant, special_banner: e.target.value })}
                 placeholder="Today's Special"
               />
               <input
-                className={inputCls}
+                style={inputStyle}
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none"
                 value={tenant.offer_banner ?? ''}
                 onChange={(e) => setTenant({ ...tenant, offer_banner: e.target.value })}
                 placeholder="Offers Banner"
@@ -575,26 +700,29 @@ export default function OwnersPortal() {
               {ent.allowGstBlock ? (
                 <div className="space-y-2.5 pt-1">
                   <input
-                    className={inputCls}
+                    style={inputStyle}
+                    className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
                     value={tenant.brand_name ?? ''}
                     onChange={(e) => setTenant({ ...tenant, brand_name: e.target.value })}
                     placeholder="Custom Brand Name"
                   />
                   <input
-                    className={inputCls}
+                    style={inputStyle}
+                    className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
                     value={tenant.gstin ?? ''}
                     onChange={(e) => setTenant({ ...tenant, gstin: e.target.value })}
                     placeholder="GSTIN"
                   />
                   <input
-                    className={inputCls}
+                    style={inputStyle}
+                    className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
                     value={tenant.bill_bg_url ?? ''}
                     onChange={(e) => setTenant({ ...tenant, bill_bg_url: e.target.value })}
                     placeholder="Bill Background Image URL"
                   />
                 </div>
               ) : (
-                <p className="rounded-xl border border-amber-500/25 bg-amber-950/25 p-3 text-xs text-amber-200/90">
+                <p className="rounded-xl border border-amber-500/30 bg-amber-950/30 p-3 text-xs text-amber-200">
                   Custom brand billing, GST header, and bill background unlock automatically when HQ upgrades this shop to <strong>Top-End</strong>.
                 </p>
               )}
@@ -603,7 +731,8 @@ export default function OwnersPortal() {
                 type="button"
                 disabled={savingBrand}
                 onClick={() => void saveBrandConfig()}
-                className={primaryBtnCls}
+                style={{ backgroundColor: THEME.amber, color: THEME.amberText }}
+                className="rounded-xl px-4 py-2.5 text-xs font-extrabold disabled:opacity-40"
               >
                 {savingBrand ? 'Saving…' : 'Save Portal Settings'}
               </button>
@@ -614,17 +743,27 @@ export default function OwnersPortal() {
 
       {/* DRAWER: VENDOR GST INVOICE */}
       {drawer === 'vendor' && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
-          <div className="h-full w-full max-w-md overflow-y-auto border-l border-slate-800 bg-[#0B101B] p-6 space-y-5">
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm">
+          <div
+            style={{ backgroundColor: '#0B1120', borderColor: THEME.border }}
+            className="h-full w-full max-w-md overflow-y-auto border-l p-6 space-y-5"
+          >
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <div>
                 <h2 className="text-base font-black text-white">Vendor GST Invoice</h2>
-                <p className="text-xs text-slate-400">Dispatch via WhatsApp &amp; Email</p>
+                <p style={{ color: THEME.muted }} className="text-xs">
+                  Dispatch via WhatsApp &amp; Email
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setDrawer(null)}
-                className={secondaryBtnCls}
+                style={{
+                  backgroundColor: THEME.surfaceElev,
+                  borderColor: THEME.border,
+                  color: '#F1F5F9',
+                }}
+                className="rounded-xl border px-3.5 py-2 text-xs font-bold"
               >
                 Close ✕
               </button>
@@ -632,31 +771,36 @@ export default function OwnersPortal() {
 
             <div className="space-y-3">
               <input
-                className={inputCls}
+                style={inputStyle}
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
                 placeholder="Vendor Name"
                 value={vendor.name}
                 onChange={(e) => setVendor({ ...vendor, name: e.target.value })}
               />
               <input
-                className={inputCls}
+                style={inputStyle}
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
                 placeholder="Vendor GSTIN"
                 value={vendor.gstin}
                 onChange={(e) => setVendor({ ...vendor, gstin: e.target.value })}
               />
               <input
-                className={inputCls}
+                style={inputStyle}
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
                 placeholder="WhatsApp Number"
                 value={vendor.phone}
                 onChange={(e) => setVendor({ ...vendor, phone: e.target.value })}
               />
               <input
-                className={inputCls}
+                style={inputStyle}
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
                 placeholder="Vendor Email"
                 value={vendor.email}
                 onChange={(e) => setVendor({ ...vendor, email: e.target.value })}
               />
               <input
-                className={inputCls}
+                style={inputStyle}
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
                 placeholder="Amount INR"
                 value={vendor.amount}
                 onChange={(e) => setVendor({ ...vendor, amount: e.target.value })}
@@ -665,7 +809,8 @@ export default function OwnersPortal() {
                 type="button"
                 disabled={sendingInvoice}
                 onClick={() => void sendVendorBill()}
-                className={`${primaryBtnCls} w-full`}
+                style={{ backgroundColor: THEME.amber, color: THEME.amberText }}
+                className="w-full rounded-xl px-4 py-2.5 text-xs font-extrabold disabled:opacity-40"
               >
                 {sendingInvoice ? 'Sending…' : 'Generate & Send Invoice'}
               </button>
