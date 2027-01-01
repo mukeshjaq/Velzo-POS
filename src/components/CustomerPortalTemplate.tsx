@@ -4,14 +4,18 @@ import React, { useMemo, useState } from 'react';
 
 export interface PortalMenuItem {
   id: string;
-  title: string;
+  tenant_id?: string;
+  title?: string;
+  name?: string;
   description?: string | null;
-  price_inr: number;
+  price_inr?: number;
+  price?: number;
   category?: string | null;
   image_url?: string | null;
   emoji?: string | null;
   pack_fee_inr?: number | null;
   is_special?: boolean | null;
+  is_popular?: boolean | null;
   is_available?: boolean | null;
 }
 
@@ -104,6 +108,18 @@ export interface PlaceOrderInput {
   paymentMethod?: string;
 }
 
+function getItemTitle(item: PortalMenuItem): string {
+  return item.title ?? item.name ?? 'Item';
+}
+
+function getItemPrice(item: PortalMenuItem): number {
+  return Number(item.price_inr ?? item.price ?? 0);
+}
+
+function getItemFeatured(item: PortalMenuItem): boolean {
+  return Boolean(item.is_special ?? item.is_popular);
+}
+
 export default function CustomerPortalTemplate({
   shopName,
   tagline = 'Small-batch decoctions & warm counter bakes.',
@@ -147,9 +163,10 @@ export default function CustomerPortalTemplate({
       const catMatch =
         category === 'All' ||
         String(item.category || '').toLowerCase().includes(category.toLowerCase());
+      const titleText = getItemTitle(item).toLowerCase();
       const textMatch =
         !q ||
-        item.title.toLowerCase().includes(q) ||
+        titleText.includes(q) ||
         String(item.description || '').toLowerCase().includes(q);
       return catMatch && textMatch;
     });
@@ -162,7 +179,7 @@ export default function CustomerPortalTemplate({
   }, [cart]);
 
   const totalCount = cart.reduce((acc, r) => acc + r.qty, 0);
-  const subtotal = cart.reduce((acc, r) => acc + Number(r.item.price_inr) * r.qty, 0);
+  const subtotal = cart.reduce((acc, r) => acc + getItemPrice(r.item) * r.qty, 0);
   const packTotal =
     orderType === 'TAKEAWAY'
       ? cart.reduce((acc, r) => acc + Number(r.item.pack_fee_inr ?? 5) * r.qty, 0)
@@ -345,6 +362,10 @@ export default function CustomerPortalTemplate({
           <div className="grid grid-cols-2 gap-3 pt-1">
             {filteredItems.map((item) => {
               const qty = cartQtyMap.get(item.id) ?? 0;
+              const label = getItemTitle(item);
+              const unitPrice = getItemPrice(item);
+              const isFeatured = getItemFeatured(item);
+
               return (
                 <article
                   key={item.id}
@@ -354,7 +375,7 @@ export default function CustomerPortalTemplate({
                     {item.image_url ? (
                       <img
                         src={item.image_url}
-                        alt={item.title}
+                        alt={label}
                         loading="lazy"
                         className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                       />
@@ -363,7 +384,7 @@ export default function CustomerPortalTemplate({
                         {item.emoji || '🍵'}
                       </div>
                     )}
-                    {item.is_special && (
+                    {isFeatured && (
                       <span className="absolute left-2.5 top-2.5 rounded-full bg-[#1B120C]/90 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#FBBF24] backdrop-blur-sm">
                         House Favourite
                       </span>
@@ -373,7 +394,7 @@ export default function CustomerPortalTemplate({
                   <div className="flex flex-1 flex-col justify-between p-3.5">
                     <div>
                       <h3 className="text-sm font-bold leading-snug text-[#1E140E]">
-                        {item.title}
+                        {label}
                       </h3>
                       {item.description && (
                         <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#1E140E]/60">
@@ -384,7 +405,7 @@ export default function CustomerPortalTemplate({
 
                     <div className="mt-3.5 flex items-center justify-between gap-2">
                       <span className="font-mono text-sm font-bold tabular-nums text-[#1E140E]">
-                        ₹{Number(item.price_inr)}
+                        ₹{unitPrice}
                       </span>
 
                       {qty === 0 ? (
@@ -401,7 +422,7 @@ export default function CustomerPortalTemplate({
                             type="button"
                             onClick={() => onDecrement(item.id)}
                             className="px-1 text-xs font-bold"
-                            aria-label={`Remove one ${item.title}`}
+                            aria-label={`Remove one ${label}`}
                           >
                             −
                           </button>
@@ -410,7 +431,7 @@ export default function CustomerPortalTemplate({
                             type="button"
                             onClick={() => onAdd(item)}
                             className="px-1 text-xs font-bold text-[#FBBF24]"
-                            aria-label={`Add one ${item.title}`}
+                            aria-label={`Add one ${label}`}
                           >
                             +
                           </button>
